@@ -6,11 +6,22 @@ import { SparkleTrail, Starfield } from './components/Starfield'
 import { XinCompanion } from './components/XinCompanion'
 import { IntroScreen } from './components/IntroScreen'
 import { navItems } from './data'
+import { statusData } from './statusData'
 
 const validRoutes = new Set(navItems.filter((item) => !item.action).map((item) => item.id))
+const statusLikeStorageKey = 'xin-status-likes'
+
+function readStatusLikes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(statusLikeStorageKey) || '{}')
+    return Object.fromEntries(statusData.filter((status) => saved?.[status.id] === true).map((status) => [status.id, true]))
+  } catch {
+    return {}
+  }
+}
 
 function getInitialRoute() {
-  const hashRoute = window.location.hash.replace(/^#\/?/, '')
+  const hashRoute = window.location.hash.replace(/^#\/?/, '').split('?')[0]
   const pathRoute = window.location.pathname.replace(/^\/+|\/+$/g, '')
   const route = hashRoute || (pathRoute && pathRoute !== 'index.html' ? pathRoute : '')
   return validRoutes.has(route) ? route : 'home'
@@ -21,12 +32,34 @@ export default function App() {
   const [introVisible, setIntroVisible] = useState(true)
   const [introExiting, setIntroExiting] = useState(false)
   const [likeCount, setLikeCount] = useState(5201314)
+  const [statusLikes, setStatusLikes] = useState(readStatusLikes)
   const [gameOpen, setGameOpen] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [volume, setVolume] = useState(0.46)
   const [musicClosed, setMusicClosed] = useState(() => window.innerWidth <= 720)
   const [musicError, setMusicError] = useState('')
   const audioRef = useRef(null)
+
+  useEffect(() => {
+    const syncLikes = (event) => {
+      if (event.key === statusLikeStorageKey || event.key === null) setStatusLikes(readStatusLikes())
+    }
+    window.addEventListener('storage', syncLikes)
+    return () => window.removeEventListener('storage', syncLikes)
+  }, [])
+
+  const toggleStatusLike = (id) => {
+    let next = { ...statusLikes, [id]: !statusLikes[id] }
+    try {
+      const saved = readStatusLikes()
+      next = { ...saved, [id]: !saved[id] }
+      localStorage.setItem(statusLikeStorageKey, JSON.stringify(next))
+    } catch {
+      // Keep the current visit interactive when browser storage is unavailable.
+      next = { ...statusLikes, [id]: !statusLikes[id] }
+    }
+    setStatusLikes(next)
+  }
 
   const enterIntro = () => {
     if (introExiting) return
@@ -58,9 +91,10 @@ export default function App() {
     if (route === 'diary' && window.innerWidth <= 1100) setMusicClosed(true)
   }, [route])
 
-  const navigate = (nextRoute) => {
+  const navigate = (nextRoute, diaryId) => {
     if (!validRoutes.has(nextRoute)) return
-    window.location.hash = `/${nextRoute}`
+    const diaryQuery = nextRoute === 'diary' && diaryId ? `?entry=${encodeURIComponent(diaryId)}` : ''
+    window.location.hash = `/${nextRoute}${diaryQuery}`
     setRoute(nextRoute)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -86,13 +120,13 @@ export default function App() {
 
   const page = (() => {
     switch (route) {
-      case 'diary': return <DiaryPage />
-      case 'albums': return <AlbumsPage />
-      case 'moments': return <MomentsPage />
+      case 'diary': return <div onPlayCapture={() => audioRef.current?.pause()}><DiaryPage /></div>
+      case 'albums': return <div onPlayCapture={() => audioRef.current?.pause()}><AlbumsPage /></div>
+      case 'moments': return <MomentsPage onNavigate={navigate} statusLikes={statusLikes} onStatusLike={toggleStatusLike} />
       case 'guestbook': return <GuestbookPage />
       case 'music': return <MusicPage onStartMusic={startMusic} playing={playing} />
       case 'profile': return <ProfilePage onNavigate={navigate} />
-      default: return <HomePage onNavigate={navigate} onEnter={enterSpace} likeCount={likeCount} onLike={() => setLikeCount((value) => value + 1)} />
+      default: return <HomePage onNavigate={navigate} onEnter={enterSpace} likeCount={likeCount} onLike={() => setLikeCount((value) => value + 1)} statusLikes={statusLikes} onStatusLike={toggleStatusLike} />
     }
   })()
 

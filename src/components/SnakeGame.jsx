@@ -2,6 +2,7 @@ import { RotateCcw, Save, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { assets } from '../data'
 import { PixelXin } from './XinCompanion'
+import { getImageSource } from './ResponsiveImage'
 
 const SIZE = 420
 const CELL = 21
@@ -44,7 +45,7 @@ export function SnakeGame({ open, onClose }) {
   useEffect(() => {
     if (!open) return undefined
     const image = new Image()
-    image.src = assets.xinExeCharacter
+    image.src = getImageSource(assets.xinExeCharacter, 'small')
     image.onload = () => {
       playerImageRef.current = image
       setTick((value) => value + 1)

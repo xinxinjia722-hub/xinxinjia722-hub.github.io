@@ -1,6 +1,7 @@
 import { Coffee, Droplets, Sun, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { assets, profile } from '../data'
+import { ResponsiveImage } from './ResponsiveImage'
 
 const lifeActions = [
   { label: '喝水', icon: Droplets, state: 'drink', duration: 1600, active: '喝水中', done: '补充完毕' },
@@ -17,7 +18,7 @@ const getTone = () => {
 export function PixelXin({ compact = false, pose = 'idle', state = 'idle', cue = 'none', look = 'center', tone = 'day' }) {
   return (
     <div className={`pixel-xin pixel-xin-${pose} pixel-xin-state-${state} pixel-xin-cue-${cue} pixel-xin-look-${look} pixel-xin-tone-${tone} ${compact ? 'pixel-xin-compact' : ''}`} aria-label="小Xin同学 Xin.exe 数字伙伴">
-      <img className="pixel-xin-image" src={assets.xinExeCharacter} alt="小Xin同学像素数字分身" draggable="false" />
+      <ResponsiveImage className="pixel-xin-image" src={assets.xinExeCharacter} sizes="220px" alt="小Xin同学像素数字分身" draggable="false" />
       <span className="pixel-xin-prop" aria-hidden="true" />
     </div>
   )
